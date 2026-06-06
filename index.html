@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shara - Music Sessions</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #080510;
+            color: #e2dbf0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* PANTALLA DE BLOQUEO PRINCIPAL */
+        #lock-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: #0c071a;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999; transition: opacity 0.5s ease, visibility 0.5s;
+        }
+        #lock-screen h2 { color: #b088ff; font-size: 20px; letter-spacing: 2px; margin-bottom: 20px; text-transform: uppercase; text-shadow: 0 0 10px #7a22ff; }
+        #text-input {
+            background-color: #1b1233; border: 2px solid #7a22ff; color: #fff;
+            font-size: 20px; padding: 12px; width: 220px; text-align: center;
+            border-radius: 8px; letter-spacing: 2px; outline: none; text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(122, 34, 255, 0.4);
+        }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(180deg, #1b0f3a 0%, #080510 100%);
+            padding: 40px 20px; text-align: center; border-bottom: 1px solid #2d1b5a;
+        }
+        header h1 {
+            margin: 0; font-size: 32px; letter-spacing: 3px; text-transform: uppercase;
+            background: linear-gradient(45deg, #d946ef, #8b5cf6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* MENÚ DE SECCIONES PRINCIPALES */
+        .menu-container { display: flex; flex-direction: column; gap: 15px; padding: 25px 20px; }
+        .menu-btn {
+            display: flex; align-items: center; gap: 15px;
+            background: linear-gradient(90deg, #130b24 0%, #1a0f35 100%);
+            padding: 18px 20px; border-radius: 14px; cursor: pointer; border: 1px solid #2d1b5a;
+            font-size: 18px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #c0a5ff;
+            transition: transform 0.2s;
+        }
+        .menu-btn:active { transform: scale(0.98); background: #2d1b5a; }
+        .menu-btn .icon { font-size: 24px; }
+
+        /* CONTENEDORES DE VISTAS INTERNAS */
+        .view-content { display: none; padding: 0 20px 40px 20px; animation: fadeIn 0.3s ease-in-out; }
+        .view-content.active { display: block; }
+
+        /* BOTÓN VOLVER */
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 8px; background-color: #2d1b5a; color: #e2dbf0;
+            border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; margin-bottom: 20px; font-weight: bold;
+        }
+        .back-btn:active { background-color: #a855f7; }
+
+        /* CANCIONES */
+        .songs-container { display: flex; flex-direction: column; gap: 12px; }
+        .song-item {
+            display: flex; align-items: center; gap: 15px; background-color: #130b24;
+            padding: 12px; border-radius: 12px; cursor: pointer; border: 1px solid #2d1b5a;
+        }
+        .song-item img { width: 65px; height: 65px; border-radius: 8px; object-fit: cover; display: block; }
+        .song-item p { margin: 0; font-weight: 600; }
+
+        /* CAJA DE LANZAMIENTOS */
+        .lock-box {
+            background: linear-gradient(135deg, #1a0f35 0%, #100824 100%); border: 1px solid #2d1b5a;
+            padding: 30px 20px; border-radius: 14px; text-align: center;
+        }
+        
+        /* CONTENIDO DE REPRODUCTORES */
+        .beats-list { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+        .beat-item { background-color: #130b24; padding: 15px; border-radius: 10px; border: 1px solid #2d1b5a; text-align: left; }
+        .beat-item p { margin: 0 0 10px 0; font-weight: bold; color: #00ffcc; font-size: 14px; text-transform: uppercase; }
+        audio { width: 100%; filter: hue-rotate(250deg) invert(0.9); }
+
+        /* GALERÍA DE ILUSTRACIONES */
+        .gallery-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; }
+        .gallery-item { aspect-ratio: 1 / 1; overflow: hidden; border-radius: 10px; border: 1px solid #2d1b5a; cursor: pointer; transition: transform 0.2s; }
+        .gallery-item:active { transform: scale(0.95); }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        /* VENTANAS MODALES */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(8, 5, 16, 0.95); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 8888; opacity: 0; visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s; padding: 20px;
+        }
+        .modal.active { opacity: 1; visibility: visible; }
+        .modal-content { background-color: #130b24; border: 2px solid #7a22ff; padding: 30px; border-radius: 16px; text-align: center; max-width: 350px; width: 100%; }
+        .modal-img { width: 180px; height: 180px; border-radius: 12px; object-fit: cover; margin-bottom: 20px; }
+        .modal-title { font-size: 22px; font-weight: bold; margin-bottom: 15px; color: #f3effa; }
+        
+        .action-btn { background-color: #7a22ff; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; text-transform: uppercase; letter-spacing: 1px; width: 100%; }
+        .action-btn:active { background-color: #a855f7; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="lock-screen">
+        <h2>Proyecto Shara</h2>
+        <input type="text" id="text-input" placeholder="INGRESA CLAVE" autocomplete="off">
+    </div>
+
+    <header>
+        <h1>Shara</h1>
+    </header>
+
+    <div id="main-menu" class="menu-container">
+        <div class="menu-btn" onclick="navigateTo('songs-view')">
+            <span class="icon">💽</span><span>Canciones</span>
+        </div>
+        <div class="menu-btn" onclick="navigateTo('releases-view')">
+            <span class="icon">箱</span><span>Próximos Lanzamientos</span>
+        </div>
+        <div class="menu-btn" onclick="navigateTo('gallery-view')">
+            <span class="icon">🎨</span><span>Ilustraciones</span>
+        </div>
+    </div>
+
+    <div id="songs-view" class="view-content">
+        <button class="back-btn" onclick="showMenu()">← Volver</button>
+        <div class="songs-container">
+            <div class="song-item" onclick="openSong('1777352727787.png', 'KYO')"><img src="1777352727787.png"><p>KYO</p></div>
+            <div class="song-item" onclick="openSong('1777857931756.png', 'VERANO EN JAPÓN 🇯🇵')"><img src="1777857931756.png"><p>VERANO EN JAPÓN 🇯🇵</p></div>
+            <div class="song-item" onclick="openSong('1778535720148.png', 'PIERO')"><img src="1778535720148.png"><p>PIERO</p></div>
+            
+            <div class="song-item" onclick="openSong('1777774653695.png', 'SU CONTACTO')"><img src="1777774653695.png"><p>SU CONTACTO</p></div>
+
+            <div class="song-item" onclick="openSong('1778891702755.png', 'SENSEI')"><img src="1778891702755.png"><p>SENSEI</p></div>
+            <div class="song-item" onclick="openSong('1778938549031.png', 'DISUKU')"><img src="1778938549031.png"><p>DISUKU</p></div>
+            
+            <div class="song-item" onclick="openSong('177989167860.png', 'FORAJIDO')">
+                <img src="177989167860.png">
+                <p>FORAJIDO</p>
+            </div>
+            
+            <div class="song-item" onclick="openSong('null (5).png', 'TAL VEZ')"><img src="null (5).png"><p>TAL VEZ</p></div>
+        </div>
+    </div>
+
+    <div id="releases-view" class="view-content">
+        <button class="back-btn" onclick="showMenu()">← Volver</button>
+        <div class="lock-box">
+            <h3 style="color: #00ffcc; margin-top: 0; text-align: center;">🎵 EXCLUSIVOS DEL ÁLBUM</h3>
+            <p style="text-align: center; font-size: 14px; color: #a78bfa; margin-bottom: 25px;">Escucha los adelantos oficiales de los próximos beats (Máximo 1 minuto).</p>
+            
+            <div class="beats-list">
+                <div class="beat-item">
+                    <p>🎵 Preview Beat 01 (Próximamente)</p>
+                    <audio class="limited-audio" controls src="beat1.mp3"></audio>
+                </div>
+                <div class="beat-item">
+                    <p>🎵 Preview Beat 02 (Disponible)</p>
+                    <audio class="limited-audio" controls src="beat2.mp3"></audio>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="gallery-view" class="view-content">
+        <button class="back-btn" onclick="showMenu()">← Volver</button>
+        <div class="gallery-container">
+            <div class="gallery-item" onclick="openSong('1777352727787.png', 'Arte: KYO')"><img src="1777352727787.png"></div>
+            <div class="gallery-item" onclick="openSong('1777774653695.png', 'Arte: SU CONTACTO')"><img src="1777774653695.png"></div>
+            <div class="gallery-item" onclick="openSong('1777857931756.png', 'Arte: VERANO EN JAPÓN')"><img src="1777857931756.png"></div>
+            <div class="gallery-item" onclick="openSong('1778535720148.png', 'Arte: PIERO')"><img src="1778535720148.png"></div>
+            <div class="gallery-item" onclick="openSong('1778891702755.png', 'Arte: SENSEI')"><img src="1778891702755.png"></div>
+            <div class="gallery-item" onclick="openSong('1778938549031.png', 'Arte: DISUKU')"><img src="1778938549031.png"></div>
+            <div class="gallery-item" onclick="openSong('177989167860.png', 'Arte: FORAJIDO')"><img src="177989167860.png"></div>
+            <div class="gallery-item" onclick="openSong('null (5).png', 'Arte: TAL VEZ')"><img src="null (5).png"></div>
+        </div>
+    </div>
+
+    <div id="song-modal" class="modal">
+        <div class="modal-content">
+            <img id="modal-img" class="modal-img" src="">
+            <div id="modal-title" class="modal-title"></div>
+            <button class="action-btn" onclick="closeSong()">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        // Acceso Principal (Clave: SHARA)
+        const textInput = document.getElementById('text-input');
+        const lockScreen = document.getElementById('lock-screen');
+        
+        textInput.addEventListener('input', () => {
+            if (textInput.value.toUpperCase() === "SHARA") {
+                lockScreen.style.opacity = "0";
+                setTimeout(() => lockScreen.style.visibility = "hidden", 500);
+            }
+        });
+
+        // Navegación general
+        const mainMenu = document.getElementById('main-menu');
+        const views = document.querySelectorAll('.view-content');
+
+        function stopAllAudios() {
+            document.querySelectorAll('audio').forEach(audio => {
+                audio.pause();
+                audio.currentTime = 0;
+            });
+        }
+
+        function navigateTo(viewId) {
+            mainMenu.style.display = 'none';
+            views.forEach(view => view.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+        function showMenu() {
+            stopAllAudios();
+            views.forEach(view => view.classList.remove('active'));
+            mainMenu.style.display = 'flex';
+        }
+
+        // Modal de visualización (Canciones e Ilustraciones)
+        const modal = document.getElementById('song-modal');
+        const modalImg = document.getElementById('modal-img');
+        const modalTitle = document.getElementById('modal-title');
+
+        function openSong(imgSrc, songName) {
+            modalImg.src = imgSrc;
+            modalTitle.textContent = songName;
+            modal.classList.add('active');
+        }
+        function closeSong() { modal.classList.remove('active'); }
+
+        // CONTROL DE 1 MINUTO MÁXIMO PARA AUDIO
+        const audios = document.querySelectorAll('.limited-audio');
+        audios.forEach(audio => {
+            audio.addEventListener('timeupdate', () => {
+                if (audio.currentTime >= 60) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    alert("⏱️ Fin del adelanto. (Límite de 1 minuto alcanzado)");
+                }
+            });
+        });
+    </script>
+</body>
+</html>
